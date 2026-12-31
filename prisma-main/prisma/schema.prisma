@@ -1,0 +1,85 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+
+}
+
+enum ReturnReason {
+  DAMAGED
+  WRONG_ITEM
+  SIZE_ISSUE
+  NOT_AS_DESCRIBED
+  CHANGED_MIND
+}
+
+enum ReturnStatus {
+  OPEN
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum Resolution {
+  REFUND
+  REPLACEMENT
+  STORE_CREDIT
+}
+
+model Customer {
+  id        String          @id @default(cuid())
+  name      String
+  email     String          @unique
+  phone     String?
+  requests  ReturnRequest[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([name])
+}
+
+model ReturnRequest {
+  id            String       @id @default(cuid())
+  reference     String       @unique
+  customerId    String
+  customer      Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  orderNumber   String
+  itemName      String
+  itemSku       String?
+  itemKey       String
+  quantity      Int
+
+  reason        ReturnReason
+  description   String?
+  status        ReturnStatus @default(OPEN)
+  resolution    Resolution?
+  refundAmount  Decimal?     @db.Decimal(10, 2)
+
+  notes         ReturnNote[]
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?
+
+  @@index([customerId, orderNumber, itemKey])
+  @@index([orderNumber])
+  @@index([status, reason])
+  @@index([deletedAt])
+}
+
+model ReturnNote {
+  id              String        @id @default(cuid())
+  returnRequestId String
+  returnRequest   ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+
+  content         String
+  authorName      String
+  createdAt       DateTime      @default(now())
+
+  @@index([returnRequestId, createdAt])
+}
